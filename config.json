@@ -1,0 +1,201 @@
+{
+  "_prefijo_asunto": "Texto al inicio del asunto de todos los correos (informe y aviso urgente). Dejar \"\" al terminar la marcha blanca.",
+  "prefijo_asunto": "[Marcha Blanca]",
+  "_aerodromos": "Ordenados de norte a sur dentro de cada zona; el correo respeta este orden y agrupa por zona.",
+  "aerodromos": {
+    "Zona norte": [
+      "SCDA",
+      "SCKP",
+      "SCCF",
+      "SCFA",
+      "SCES",
+      "SCAT",
+      "SCSE"
+    ],
+    "Zona sur": [
+      "SCIE",
+      "SCTE",
+      "SCBA",
+      "SCHR",
+      "SCNT",
+      "SCCI",
+      "SCFM",
+      "SCBI",
+      "SCGZ"
+    ],
+    "Antártica": [
+      "SCRM"
+    ],
+    "Alternos Argentina": [
+      "SAWC",
+      "SAWG",
+      "SAWE",
+      "SAWH"
+    ]
+  },
+  "_pistas": "Solo aeródromos con más de una pista: las pistas que SIRVEN a la operación. Si se cierra una y queda otra de esta lista, el cierre es PARCIAL. Quite las que sus aviones no pueden usar.",
+  "pistas": {
+    "SCCI": [
+      "07/25",
+      "12/30",
+      "01/19"
+    ],
+    "SCFM": [
+      "09/27"
+    ]
+  },
+  "codigos_q": [
+    "QMRLC",
+    "QFALC",
+    "QMRXX"
+  ],
+  "cierres_en_texto": {
+    "codigos_q": [
+      "QFA*",
+      "QMR*"
+    ],
+    "patrones": [
+      "\\bAD\\s+(?:IS\\s+)?CLSD\\b",
+      "\\bRWY\\b[\\s\\d/LRC]*\\bCLSD\\b",
+      "\\bCERRAD[OA]S?\\b",
+      "\\bCLOSURE\\b",
+      "\\bCIERRE\\b"
+    ]
+  },
+  "avisar_cancelaciones": false,
+  "fuente_faa": [
+    "SAWC",
+    "SAWG",
+    "SAWE",
+    "SAWH"
+  ],
+  "_horarios": "Horarios que importan: pista/aeródromo (QFAAH, QMRAH) y servicios ATS (torre QSTAH, aproximación QSPAH, AFIS QSFAH). Van en la 1.ª sección del PDF para todos los aeródromos; en los de 'aerodromos' además un cambio genera aviso. Fuera del horario del aeródromo, la carta Gantt lo marca en rojo.",
+  "horarios": {
+    "aerodromos": [
+      "SAWC",
+      "SAWG",
+      "SAWE",
+      "SAWH"
+    ],
+    "codigos_q": [
+      "QFAAH",
+      "QMRAH",
+      "QSTAH",
+      "QSPAH",
+      "QSFAH"
+    ]
+  },
+  "_horarios_aip": "Horario normal de pista y ATS de aeródromos que IFIS no publica, tomado de la AIP Argentina (AD 2.3, AMDT AIRAC 1/2026 del 11-jun-2026). Revisar cuando cambie la AIP (la próxima enmienda rige el 21-ene-2027). Los aeródromos chilenos se leen solos desde IFIS.",
+  "horarios_aip": {
+    "SAWC": {
+      "rwy": "según ATS",
+      "ats": "10:00-23:59",
+      "fuera": "00:01-09:59 O/R 2 HR antes, excepto vuelos SAN, HUM y de Estado",
+      "fuente": "AIP Argentina AD 2.3"
+    },
+    "SAWG": {
+      "rwy": "según ATS",
+      "ats": "H24",
+      "fuera": "",
+      "fuente": "AIP Argentina AD 2.3"
+    },
+    "SAWE": {
+      "rwy": "según ATS",
+      "ats": "0900-0300",
+      "fuera": "0300-0900 O/R",
+      "fuente": "AIP Argentina AD 2.3"
+    },
+    "SAWH": {
+      "rwy": "según ATS",
+      "ats": "10:00-02:00",
+      "fuera": "Resto O/R, coordinar con jefe AD",
+      "fuente": "AIP Argentina AD 2.3"
+    }
+  },
+  "_anac_local": "Alternos argentinos: se consultan en la ANAC (ais.anac.gob.ar/notam) por su designador local; el texto OACI completo se toma del buscador de la FAA cuando está ahí.",
+  "anac_local": {
+    "SAWC": "ECA",
+    "SAWG": "GAL",
+    "SAWE": "GRA",
+    "SAWH": "USU"
+  },
+  "_radioayudas": "NOTAM de radioayudas: VOR, DME, NDB, VOR/DME, VORTAC (QN*) e ILS, LOC, GP, radiobalizas (QI*), en todos los aeródromos.",
+  "radioayudas": {
+    "codigos_q": [
+      "QN*",
+      "QI*"
+    ]
+  },
+  "_condicion_pista": "Condición de la superficie de pista: QMRH.. siempre (agua, nieve, hielo, frenado, aves, obras...); otros NOTAM de pista o aeródromo solo si el texto lo menciona.",
+  "condicion_pista": {
+    "codigos_q": [
+      "QMRH*"
+    ],
+    "codigos_texto": [
+      "QMR*",
+      "QFA*"
+    ],
+    "patrones": [
+      "\\bRWYCC\\b",
+      "\\bRCR\\b",
+      "\\bBRAKING\\b",
+      "\\bFRICTION\\b",
+      "FRICCI[OÓ]N",
+      "\\bFRENADO\\b",
+      "CONTAMINA",
+      "\\bSTANDING\\s+WATER\\b",
+      "AGUA\\s+(?:ESTANCADA|ACUMULADA)",
+      "\\bWET\\b",
+      "\\bMOJADA\\b",
+      "\\bSLUSH\\b",
+      "\\bSNOW\\b",
+      "\\bNIEVE\\b",
+      "\\bICE\\b",
+      "\\bHIELO\\b",
+      "\\bFROST\\b",
+      "\\bESCARCHA\\b",
+      "\\bRUBBER\\b",
+      "\\bCAUCHO\\b",
+      "\\bSLIPPERY\\b",
+      "RESBALADIZ",
+      "\\bSNOWTAM\\b"
+    ]
+  },
+  "_combustible": "Disponibilidad de combustible: QFU.. siempre; NOTAM de aeródromo solo si el texto habla de combustible.",
+  "combustible": {
+    "codigos_q": [
+      "QFU*"
+    ],
+    "codigos_texto": [
+      "QFA*",
+      "QFF*",
+      "QXX*"
+    ],
+    "patrones": [
+      "\\bFUEL\\b",
+      "COMBUSTIBLE",
+      "\\bAVGAS\\b",
+      "\\bJET\\s*A-?1\\b",
+      "\\bJP-?1\\b",
+      "\\b100\\s*LL\\b",
+      "\\bREFUEL",
+      "REABASTEC"
+    ]
+  },
+  "_urgente": "Aviso inmediato (flujo notam-urgente.yml, entre los informes): solo cierres nuevos que dejan el aeródromo sin pista (TOTAL) y rigen ahora o dentro de 'horas_adelante'. Con incluir_parcial: true también avisa los PARCIAL.",
+  "urgente": {
+    "horas_adelante": 48,
+    "incluir_parcial": false
+  },
+  "_fuente_faa": "Respaldo: si la ANAC no responde, estos aeródromos se consultan en el buscador de NOTAM de la FAA.",
+  "pistas_temporales": {
+    "_nota": "Pistas que cuentan como utilizables solo hasta la fecha \"hasta\" (AAAA-MM-DD, UTC).",
+    "SCCI": [
+      {
+        "pista": "08/26",
+        "hasta": "2027-02-25",
+        "motivo": "AIRAC SUP S18/2026: cierre temporal de la RWY 07/25 y habilitación de la RWY 08/26 (NOTAM A3326/26, A3325/26, A3328/26)"
+      }
+    ]
+  }
+}
