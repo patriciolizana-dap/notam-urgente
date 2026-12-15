@@ -22,7 +22,7 @@ concurrency:
 jobs:
   revisar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -35,6 +35,7 @@ jobs:
 
       - name: Revisar cierres nuevos
         env:
+          PYTHONUNBUFFERED: "1"   # muestra el avance en el registro mientras corre
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
