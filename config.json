@@ -41,7 +41,8 @@
       "01/19"
     ],
     "SCFM": [
-      "09/27"
+      "09/27",
+      "03/21"
     ]
   },
   "codigos_q": [
@@ -182,6 +183,26 @@
       "REABASTEC"
     ]
   },
+  "_ssei": "Salvamento y extinción de incendios (SSEI/SEI/RFF): QFF.. siempre; NOTAM de aeródromo si el texto lo menciona. categoria_minima: la que exige DAP.",
+  "ssei": {
+    "categoria_minima": 5,
+    "codigos_q": [
+      "QFF*"
+    ],
+    "codigos_texto": [
+      "QFA*",
+      "QXX*",
+      "QFF*"
+    ],
+    "patrones": [
+      "\\bSSEI\\b",
+      "\\bSEI\\b",
+      "\\bRFF\\b",
+      "FIRE\\s*FIGHTING",
+      "SALVAMENTO\\s+Y\\s+EXTINCI",
+      "\\bBOMBEROS?\\b"
+    ]
+  },
   "_urgente": "Aviso inmediato (flujo notam-urgente.yml, entre los informes): solo cierres nuevos que dejan el aeródromo sin pista (TOTAL) y rigen ahora o dentro de 'horas_adelante'. Con incluir_parcial: true también avisa los PARCIAL.",
   "urgente": {
     "horas_adelante": 48,
@@ -194,7 +215,7 @@
       {
         "pista": "08/26",
         "hasta": "2027-02-25",
-        "motivo": "AIRAC SUP S18/2026: cierre temporal de la RWY 07/25 y habilitación de la RWY 08/26 (NOTAM A3326/26, A3325/26, A3328/26)"
+        "motivo": "AIRAC SUP S18/2026: RWY 07/25 cerrada por obra de conservación (~18 meses) y RWY 08/26 (ex calle de rodaje Alfa) habilitada desde el 05-12-2026 (NOTAM A3326/26, A3325/26, A3328/26). Si la DGAC extiende el SUP, cambiar 'hasta'."
       }
     ]
   }

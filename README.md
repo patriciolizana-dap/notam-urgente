@@ -13,7 +13,12 @@ Este repositorio es independiente y lleva su propio registro (`estado/urgente.js
 - Evaluación: un cierre es TOTAL si no queda ninguna pista utilizable (`config.json` → `pistas` y
   `pistas_temporales`), cruzando los horarios de los cierres hora a hora.
 - Cada cierre se avisa una sola vez. La primera corrida solo registra los cierres vigentes, sin avisar.
-- Correo con prioridad alta y asunto `⚠ URGENTE NOTAM · cierre TOTAL nuevo en XXXX`.
+- Correo con prioridad alta y asunto `[Marcha Blanca] ⚠ URGENTE NOTAM · cierre TOTAL nuevo en XXXX`
+  (la etiqueta sale de `config.json` → `prefijo_asunto`).
+- Revisa a los 20 minutos de cada hora (`cron: "20 * * * *"`), con un límite de 25 minutos por corrida.
+- Usa el mismo programa y `config.json` que el informe. El aviso urgente solo considera cierres TOTAL;
+  las demás categorías (condición de pista, combustible, SSEI con mínimo CAT V, radioayudas, horarios)
+  van en el informe diario de las 12:00.
 
 ## Ajustes (`config.json` → `urgente`)
 

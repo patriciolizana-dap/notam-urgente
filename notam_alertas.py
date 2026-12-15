@@ -228,6 +228,7 @@ def inferir_q(e: str) -> str:
         (r"\bIAC\b|\bSID\b|\bSTAR\b|\bRNP\b.*\bMNM\b", "QPIXX"),
         (r"\bGP\b|GLIDE\s*PATH", "QIGAS"), (r"\bLOC\b|LOCALIZER", "QILAS"), (r"\bILS\b(?!.*\bIAC\b)", "QICAS"),
         (r"\bVOR\s*/\s*DME\b", "QNMAS"), (r"\bVOR\b", "QNVAS"), (r"\bNDB\b", "QNBAS"), (r"\bDME\b", "QNDAS"),
+        (r"\bRFF\b|\bSSEI\b|\bSEI\b|FIRE\s*FIGHTING|SALVAMENTO\s+Y\s+EXTINCI", "QFFXX"),
         (r"\bFUEL\b|COMBUSTIBLE|\bAVGAS\b|\bJET\s*A-?1\b|\bJP-?1\b|\b100\s*LL\b", "QFUXX"),
         (r"\bRWY\b", "QMRXX"), (r"\bTWY\b", "QMXXX"),
     ]
@@ -419,6 +420,8 @@ RWY_CERRADA = [
     re.compile(r"\bRWY\s*" + _PISTA + r"\s*,?\s*(?:IS\s+)?(?:CLSD|CLOSED|CERRAD[AO])", re.IGNORECASE),
     re.compile(r"\b(?:CLOSURE|CIERRE)\s+(?:OF\s+|DE\s+(?:LA\s+)?)?(?:RWY|PISTA)\s*" + _PISTA, re.IGNORECASE),
     re.compile(r"\bPISTA\s*" + _PISTA + r"\s*,?\s*CERRAD[AO]", re.IGNORECASE),
+    # orden invertido: "RWY CLSD 11/29", "PISTA CERRADA 10/28"
+    re.compile(r"\b(?:RWY|PISTA)\s+(?:IS\s+)?(?:CLSD|CLOSED|CERRAD[AO])\s+(?:RWY\s*)?" + _PISTA, re.IGNORECASE),
 ]
 
 
@@ -447,7 +450,7 @@ def pistas_cerradas(n: Notam):
         for m in busca_afirmativo(rx, e):
             cab |= _extremos(m.group(1))
     if not cab and n.codigo_q == "QMRLC":  # "pista cerrada" sin la frase estándar: primera pista mencionada
-        primera = RWY_RE.search(e)
+        primera = RWY_RE.search(e) or re.search(r"\b(\d{2}[LRC]?/\d{2}[LRC]?)\b", e)
         if primera:
             cab = _extremos(primera.group(1))
     return cab
@@ -521,10 +524,47 @@ def es_condicion_pista(n: Notam) -> bool:
     return _cumple_regla(n, "condicion_pista")
 
 
+SSEI_MINIMA = 5  # categoría mínima de salvamento y extinción de incendios (config.json → "ssei")
+_ROMANO = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10}
+
+
+def es_ssei(n: Notam) -> bool:
+    """Servicio de salvamento y extinción de incendios (SSEI / SEI / RFF): QFF.. o texto que lo menciona."""
+    return _cumple_regla(n, "ssei")
+
+
+def categoria_ssei(n: Notam) -> int | None:
+    """Categoría SSEI que queda vigente según el NOTAM (la última que menciona el texto); 0 si no hay servicio."""
+    e = campo_e(n.texto).upper()
+    if re.search(r"\b(?:NOT\s+AVBL|U/S|NO\s+DISPONIBLE|SIN\s+SERVICIO|NIL)\b", e) and not re.search(r"\bCAT", e):
+        return 0
+    cats = re.findall(r"\bCAT(?:EGOR(?:Y|[IÍ]A))?\.?\s*:?\s*(10|[1-9]|X|IX|VIII|VII|VI|IV|V|III|II|I)\b", e)
+    if not cats:
+        return None
+    c = cats[-1]
+    return int(c) if c.isdigit() else _ROMANO.get(c)
+
+
+def evaluar_ssei(n: Notam) -> tuple[str, str]:
+    cat = categoria_ssei(n)
+    minimo = f"CAT {SSEI_MINIMA}"
+    if cat is None:
+        if re.search(r"\bHR\b|HORARIO|HOURS", campo_e(n.texto).upper()):
+            return "SSEI", f"cambio de horario del SSEI: fuera de ese horario no hay servicio (mínimo DAP: {minimo})"
+        return "SSEI", f"revisar la categoría en el texto (mínimo DAP: {minimo})"
+    if cat == 0:
+        return "BAJO MÍNIMO", f"sin SSEI · mínimo DAP: {minimo}"
+    if cat < SSEI_MINIMA:
+        return "BAJO MÍNIMO", f"SSEI CAT {cat} · bajo el mínimo DAP ({minimo})"
+    return "CUMPLE", f"SSEI CAT {cat} · cumple el mínimo DAP ({minimo})"
+
+
 def categoria(n: Notam) -> str:
     """Un solo tipo por NOTAM, en este orden de prioridad."""
     if es_cierre(n):
         return "cierre"
+    if es_ssei(n):
+        return "ssei"
     if es_radioayuda(n):
         return "radioayuda"
     if es_horario(n):
@@ -767,6 +807,8 @@ def armar_correo_corto(nuevos: list[Notam], orden: list[str], evaluacion: dict,
     de = lambda cat: sorted((n for n in nuevos if categoria(n) == cat), key=clave)
     cierres, radio, horarios = de("cierre"), de("radioayuda"), de("horario")
     combustible, condicion, otros = de("combustible"), de("condicion"), de("otro")
+    ssei = de("ssei")
+    ssei_bajo = [n for n in ssei if evaluacion.get(n.id, ("",))[0] == "BAJO MÍNIMO"]
     totales = [n for n in cierres if evaluacion.get(n.id, ("",))[0] == "TOTAL"]
     ads_tot = list(dict.fromkeys(n.aerodromo for n in totales))
     local = ahora.astimezone(ZoneInfo("America/Santiago"))
@@ -778,6 +820,8 @@ def armar_correo_corto(nuevos: list[Notam], orden: list[str], evaluacion: dict,
         partes.append(f"{len(radio)} radioayuda(s)")
     if horarios:
         partes.append(f"{len(horarios)} horario(s)")
+    if ssei:
+        partes.append(f"{len(ssei)} de SSEI")
     if condicion:
         partes.append(f"{len(condicion)} condición(es) de pista")
     if combustible:
@@ -792,6 +836,8 @@ def armar_correo_corto(nuevos: list[Notam], orden: list[str], evaluacion: dict,
                  (f" · cierre TOTAL en {', '.join(ads_tot)}" if ads_tot else "")
     else:
         asunto = f"NOTAM {local:%d/%m %H:%M} HL · No hay NOTAMs nuevos"
+    if ssei_bajo:
+        asunto += f" · SSEI bajo CAT {SSEI_MINIMA} en {', '.join(dict.fromkeys(n.aerodromo for n in ssei_bajo))}"
     if levantados:
         asunto += f" · {len(levantados)} cierre(s) levantado(s)"
     if avisos_fuente or errores:
@@ -807,7 +853,7 @@ def armar_correo_corto(nuevos: list[Notam], orden: list[str], evaluacion: dict,
     if not nuevos:
         lineas.append("No hay NOTAMs nuevos desde la revisión anterior.")
     else:
-        ads = list(dict.fromkeys(n.aerodromo for n in cierres + radio + horarios + condicion + combustible + otros))
+        ads = list(dict.fromkeys(n.aerodromo for n in cierres + radio + horarios + ssei + condicion + combustible + otros))
         lineas.append(f"Hay {len(nuevos)} NOTAM nuevo(s) en {', '.join(ads)}:")
         if cierres:
             lineas.append(f"• {len(cierres)} cierre(s)" + (f", con cierre TOTAL en {', '.join(ads_tot)}" if ads_tot else ""))
@@ -815,6 +861,10 @@ def armar_correo_corto(nuevos: list[Notam], orden: list[str], evaluacion: dict,
             lineas.append(f"• {len(radio)} de radioayudas ({', '.join(dict.fromkeys(n.aerodromo for n in radio))})")
         if horarios:
             lineas.append(f"• {len(horarios)} de horario ({', '.join(dict.fromkeys(n.aerodromo for n in horarios))})")
+        if ssei:
+            lineas.append(f"• {len(ssei)} de SSEI ({', '.join(dict.fromkeys(n.aerodromo for n in ssei))})"
+                          + (f", bajo CAT {SSEI_MINIMA} en {', '.join(dict.fromkeys(n.aerodromo for n in ssei_bajo))}"
+                             if ssei_bajo else ""))
         if condicion:
             lineas.append(f"• {len(condicion)} de condición de pista ({', '.join(dict.fromkeys(n.aerodromo for n in condicion))})")
         if combustible:
@@ -1035,7 +1085,9 @@ def main() -> int:
     ads_horario = {a.strip().upper() for a in cfg_hor.get("aerodromos", [])}
     codigos_horario = [c.strip().upper() for c in cfg_hor.get("codigos_q", [])]
 
-    for nombre in ("condicion_pista", "combustible"):
+    global SSEI_MINIMA
+    SSEI_MINIMA = int((config.get("ssei") or {}).get("categoria_minima", SSEI_MINIMA))
+    for nombre in ("condicion_pista", "combustible", "ssei"):
         r = config.get(nombre) or {}
         REGLAS_EXTRA[nombre] = ([c.strip().upper() for c in r.get("codigos_q", [])],
                                 [c.strip().upper() for c in r.get("codigos_texto", [])],
@@ -1044,7 +1096,7 @@ def main() -> int:
     def relevante(n: Notam) -> bool:
         if es_relevante(n, codigos, codigos_texto, patrones_texto):
             return True
-        if es_combustible(n) or es_condicion_pista(n):
+        if es_combustible(n) or es_condicion_pista(n) or es_ssei(n):
             return True
         if _calza_codigo(n.codigo_q, codigos_radio):
             return True
@@ -1117,6 +1169,8 @@ def main() -> int:
                 vigentes.append(n)
                 if es_cierre(n) and n.id not in evaluacion:
                     evaluacion[n.id] = evaluar_cierre(n, notams, pistas_cfg.get(ad, []))
+                elif categoria(n) == "ssei":
+                    evaluacion[n.id] = evaluar_ssei(n)
             if n.tipo == "C" and not incluir_cancelaciones:
                 continue
             if n.id in vistos:
