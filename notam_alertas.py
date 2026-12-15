@@ -9,7 +9,7 @@ Los NOTAM ya avisados se guardan en estado/vistos.json para no repetir.
 
 Variables de entorno para el correo:
   SMTP_HOST, SMTP_PORT (465 = SSL, 587 = STARTTLS), SMTP_USER, SMTP_PASSWORD,
-  MAIL_FROM (opcional, por defecto SMTP_USER), MAIL_TO (lista separada por comas)
+  MAIL_FROM (opcional, por defecto SMTP_USER), MAIL_TO (lista separada por comas), MAIL_CC (opcional, en copia)
 
 Uso:
   python notam_alertas.py            # revisa y envía correo si hay novedades
@@ -892,6 +892,7 @@ def enviar_correo(asunto: str, cuerpo: str, imagenes: list[Path] | None = None,
     remitente = os.environ.get("MAIL_FROM") or usuario
     lista = (os.environ.get("MAIL_TO_URGENTE") or "") if urgente else ""
     destinatarios = [d.strip() for d in (lista or os.environ["MAIL_TO"]).split(",") if d.strip()]
+    copia = [d.strip() for d in (os.environ.get("MAIL_CC") or "").split(",") if d.strip()]
 
     msg = EmailMessage()
     if PREFIJO_ASUNTO and not asunto.startswith(PREFIJO_ASUNTO):
@@ -902,6 +903,8 @@ def enviar_correo(asunto: str, cuerpo: str, imagenes: list[Path] | None = None,
         msg["Importance"] = "High"
     msg["From"] = remitente
     msg["To"] = ", ".join(destinatarios)
+    if copia:
+        msg["Cc"] = ", ".join(copia)
     msg.set_content(cuerpo)
     if adjunto and Path(adjunto).exists():
         msg.add_attachment(Path(adjunto).read_bytes(), maintype="application", subtype="pdf",
