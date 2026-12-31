@@ -1,6 +1,6 @@
 {
   "_prefijo_asunto": "Texto al inicio del asunto de todos los correos (informe y aviso urgente). Dejar \"\" al terminar la marcha blanca.",
-  "prefijo_asunto": "[Marcha Blanca]",
+  "prefijo_asunto": "",
   "_aerodromos": "Ordenados de norte a sur dentro de cada zona; el correo respeta este orden y agrupa por zona.",
   "aerodromos": {
     "Zona norte": [
